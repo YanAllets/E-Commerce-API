@@ -90,6 +90,26 @@ public class ECAPIController : ControllerBase
         }
         return Ok();
     }
+    [HttpPost("ViewCart")]
+    [Authorize]
+    public IActionResult ViewCart()
+    {
+        string? id = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (!int.TryParse(id, out int UserId))
+        {
+            return Forbid();
+        }
+        var result = CommerceService.ViewCart(UserId);
+        if (result.boolean)
+        {
+            return Ok(result.list);
+        }
+        else
+        {
+            return NotFound("There is no items in this cart account");
+        }
+    }
     [HttpPost("RemoveFromCart")]
     [Authorize]
     public IActionResult RemoveFromCart(int AdId,int quantity)
@@ -106,9 +126,23 @@ public class ECAPIController : ControllerBase
     }
     [HttpPost("Buy")]
     [Authorize]
-    public IActionResult Buy(int cartId,string paymentMethod,int installments)
+    public IActionResult Buy(string paymentMethod,int installments)
     {
-        return Ok(CommerceService.Buy(cartId,paymentMethod,installments));
+        string? id = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (!int.TryParse(id, out int UserId))
+        {
+            return Forbid();
+        }
+
+        if (CommerceService.Buy(UserId, paymentMethod, installments))
+        {
+            return Ok();
+        }
+        else
+        {
+            return NotFound();
+        }
     }
     [HttpPost("MakeReview")]
     [Authorize]

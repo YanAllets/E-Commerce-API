@@ -187,7 +187,6 @@ public class Service
         MySqlCommand command = new MySqlCommand(query,Config.conn);
 
         Config.conn.Open();
-
         CartItemClass cartitem = new CartItemClass();
         MySqlDataReader reader = command.ExecuteReader();
         while (reader.Read())
@@ -197,9 +196,30 @@ public class Service
             cartitem.AdvertisementId = Convert.ToInt32(reader["AdvertisementId"]);
             cartitem.Quantity = Convert.ToInt32(reader["Quantity"]);
         }
-
         Config.conn.Close();
         return cartitem;
+    }
+    public static List<CartItemClass> SqlReadCartItemList(string query)
+    {
+        MySqlCommand command = new MySqlCommand(query,Config.conn);
+
+        Config.conn.Open();
+        List<CartItemClass> list = new List<CartItemClass>();
+        MySqlDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            CartItemClass cartitem = new CartItemClass()
+            {
+                Id = Convert.ToInt32(reader["Id"]),
+                CartId = Convert.ToInt32(reader["CartId"]),
+                AdvertisementId = Convert.ToInt32(reader["AdvertisementId"]),
+                Quantity = Convert.ToInt32(reader["Quantity"])
+            };
+            list.Add(cartitem);
+        }
+
+        Config.conn.Close();
+        return list;
     }
     public static List<StoreClass> sqlReadCart(string query,int cartId)
     {

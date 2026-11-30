@@ -71,6 +71,18 @@ public class CommerceService
         }
         return true;
     }
+    public static (bool boolean,List<CartItemClass> list) ViewCart(int UserId)
+    {
+        string queryFindCart = $"SELECT id FROM ecommerce.cart where UserId = {UserId};";
+        int cartId = Service.SqlScalar(queryFindCart);
+        if (cartId == 0)
+        {
+            return (false,null);
+        }
+        string queryReadCart = $"SELECT * FROM ecommerce.cart_item where cartId = {cartId};";
+        List<CartItemClass> cartItem = Service.SqlReadCartItemList(queryReadCart);
+        return (true,cartItem);
+    } 
     public static bool CreateStore(StoreClass store)
     {
         string queryStore = "insert into stores (Name, OwnerId, Balance) Values (@Name, @OwnerId, @Balance);";
@@ -90,8 +102,14 @@ public class CommerceService
             return false;
         }
     }
-    public static decimal Buy(int cartId,string paymentMethod,int installments)
+    public static bool Buy(int UserId,string paymentMethod,int installments)
     {
+        string queryFindCart = $"SELECT id FROM ecommerce.cart where UserId = {UserId};";
+        int cartId = Service.SqlScalar(queryFindCart);
+        if (cartId == 0)
+        {
+            return false;
+        }
         CartClass cart = new CartClass()
         {
             Id = cartId
@@ -106,20 +124,20 @@ public class CommerceService
         //limpa o cart
         string queryRead = $"select UserId as Id,PhoneNumber from users u join cart c on c.UserId = u.Id where c.Id = {cartId}";
         //bah sei la pra que eh isso,acho que e pra dar o telefone e o usuario certo pra registrar a order
-        System.Console.WriteLine("!");
+        //System.Console.WriteLine("!");
         List<StoreClass> list = Service.sqlReadCart(queryGetBalanceStore,cartId);
-        System.Console.WriteLine("!");
+        //System.Console.WriteLine("!");
 
         foreach (StoreClass store in list)
         {
             Service.NonSqlQueryClass(querySetBalanceStore,store);
         }
-        System.Console.WriteLine("!");
+        //System.Console.WriteLine("!");
 
         decimal Total = Service.SqlScalarClass(queryTotal,cart);
-        System.Console.WriteLine("!");
+        //System.Console.WriteLine("!");
         UserClass user = Service.SqlReadUser2(queryRead);
-        System.Console.WriteLine("!");
+        //System.Console.WriteLine("!");
 
         OrderClass Order = new OrderClass()
         {
@@ -130,13 +148,13 @@ public class CommerceService
             PhoneNumber = user.PhoneNumber,
             Date = DateTime.Now
         };
-        System.Console.WriteLine("!");
+        //System.Console.WriteLine("!");
         StoreService.StoreService.CreateOrder(Order);
-        System.Console.WriteLine("!");
+        // System.Console.WriteLine("!");
 
         Service.NonSqlQueryClass(queryClearCart,cart);
-        System.Console.WriteLine("!");
-        return Total;
+        // System.Console.WriteLine("!");
+        return true;
     }
     public static void MakeReview(ReviewClass review)
     {
