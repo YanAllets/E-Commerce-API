@@ -16,11 +16,15 @@ public class CommerceService
                 return false;
             }
             string queryAd = $"select * from advertisements where id = {AdId}";
+            //le o anuncio e dps e jogado na variavel
             string queryRead = $"select * from cart_item where CartId = {cartId} and AdvertisementId = {AdId};";
+            //le o conteudo do cart na database e dps joga pra variavel
             string query = $"insert into cart_item (CartId, AdvertisementId, Quantity) values (@CartId, @AdvertisementId, @Quantity);";
+            //coloca os produtos no cart scriando um item novo no cart
             string queryEqual = $"select count(id) from cart_item where CartId = {cartId} and AdvertisementId = {AdId};";
+            //conta quantos ids tem item especifico pra provavelmente ver se n tem 2 items pro msm carrinho e pro msm produto oq e desnecessario
             string queryUpdate = $"update cart_item set CartId = @CartId, AdvertisementId = @AdvertisementId, Quantity = @Quantity where CartId = @CartId and AdvertisementId = @AdvertisementId";
-
+            //apenas atualiza o item caso ja exista o mesmo no carrinho pra n ter 2 items com o msm produto
 
             CartItemClass cartItemDB = Service.SqlReadCartItem(queryRead);
             AdvertisementClass ad = Service.SqlReadAd(queryAd);
@@ -33,7 +37,11 @@ public class CommerceService
             };
 
             int i = Service.SqlScalar(queryEqual);
-            if (i != 1)
+            if(cartItemOutput.Quantity > ad.StockQuantity||quantity <= 0)
+            {
+                return false;
+            }
+            if (i == 0)
             {    
                 Service.NonSqlQueryClass(query,cartItemOutput);
                 return true;
@@ -60,7 +68,10 @@ public class CommerceService
         string queryDelete = $"DELETE FROM cart_item WHERE CartId = {cartId} and AdvertisementId = {AdId};";
 
         CartItemClass cartItem = Service.SqlReadCartItem(queryRead);
-
+        if(quantity > cartItem.Quantity)
+        {
+            return false;
+        }
         if(cartItem.Quantity <= 0)
         {
             Service.NonSqlQuery(queryDelete);
@@ -156,8 +167,9 @@ public class CommerceService
         // System.Console.WriteLine("!");
         return true;
     }
-    public static void MakeReview(ReviewClass review)
+    public static void MakeReview(ReviewClass review,int UserId)
     {
+        review.UserId = UserId;
         string queryInsert = "insert into reviews (UserId, AdvertisementId, Rating, Comment, Date) values (@UserId, @AdvertisementId, @Rating, @Comment, @Date)";
         Service.NonSqlQueryClass(queryInsert,review);
     }

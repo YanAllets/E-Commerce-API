@@ -121,8 +121,15 @@ public class ECAPIController : ControllerBase
             return Forbid();
         }
     
-        CommerceService.RemoveFromCart(quantity,AdId,UserId);
-        return Ok();
+        bool result = CommerceService.RemoveFromCart(quantity,AdId,UserId);
+        if (result)
+        {
+            return Ok();
+        }
+        else
+        {
+            return NotFound("Invalid Advertisement or delete value");
+        }
     }
     [HttpPost("Buy")]
     [Authorize]
@@ -148,7 +155,13 @@ public class ECAPIController : ControllerBase
     [Authorize]
     public IActionResult MakeReview(ReviewClass review)
     {
-        CommerceService.MakeReview(review);
+        string? id = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (!int.TryParse(id, out int UserId))
+        {
+            return Forbid();
+        }
+        CommerceService.MakeReview(review,UserId);
         return Ok();
     }
     [HttpPost("ViewAccount")]
