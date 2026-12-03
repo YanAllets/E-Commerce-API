@@ -1,5 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
+using ECAPI.Models;
+using ECAPI.StoreService;
+using ECAPI.DataBase;
+
 namespace ECAPI.HashService;
 
 public class HashService

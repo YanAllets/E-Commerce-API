@@ -2,6 +2,7 @@ using ECAPI.Models;
 using ECAPI.CommerceService;
 using ECAPI.DataBase;
 using ECAPI.AuthenticationService;
+using ECAPI.HashService;
 
 namespace ECAPI.AccountService;
 
@@ -15,6 +16,8 @@ public class AccountService
     }
     public (bool success,object? user,string? token) LogIn(UserClass user)
     {
+        user.Password = HashService.HashService.GenerateHash(user.Password);
+        
         string queryEmail = "select count(id) from users where Email = @Email;";
         string queryPassword = "select count(id) from users where Email = @Email and Password = @Password;";
         string queryDatabaseId = "select id from users where Email = @Email and Password = @Password;";
@@ -43,7 +46,8 @@ public class AccountService
     }
     public bool SingUp(UserClass user)
     {
-        string query = "insert into users (Id, Email, Name, Password, Adress, PhoneNumber, BirthDate) Values (@Id, @Email, @Name, @Password, @Adress, @PhoneNumber, @BirthDate);";
+        user.Password = HashService.HashService.GenerateHash(user.Password);
+        string query = $"insert into users (Id, Email, Name, Password, Adress, PhoneNumber, BirthDate) Values (@Id, @Email, @Name, @Password, @Adress, @PhoneNumber, @BirthDate);";
         Service.NonSqlQueryClass(query,user);
         return true;
     }

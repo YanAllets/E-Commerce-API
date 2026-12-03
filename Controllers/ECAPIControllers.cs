@@ -3,6 +3,7 @@ using ECAPI.Models;
 using ECAPI.CommerceService;
 using ECAPI.StoreService;
 using ECAPI.AccountService;
+using ECAPI.HashService;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 namespace E_CommerceApi.Controllers;

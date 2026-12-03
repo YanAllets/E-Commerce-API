@@ -2,9 +2,10 @@ using System.Reflection.Metadata;
 using ECAPI.Models;
 using MySqlConnector;
 
+
 namespace ECAPI.DataBase;
 
-public class Service
+public class DBService
 {
     public static void NonSqlQuery(string query)
     {
@@ -95,7 +96,6 @@ public class Service
     public static int SqlScalarClass(string query,object obj)
     {
         MySqlCommand command = new MySqlCommand(query,Config.conn);
-
         if(obj is UserClass User)
         {
             command.Parameters.AddWithValue("@id",User.Id);
