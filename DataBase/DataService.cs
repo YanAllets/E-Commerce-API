@@ -202,8 +202,9 @@ public class DBService
     public static List<CartItemClass> SqlReadCartItemList(string query)
     {
         MySqlCommand command = new MySqlCommand(query,Config.conn);
-
+        
         Config.conn.Open();
+        
         List<CartItemClass> list = new List<CartItemClass>();
         MySqlDataReader reader = command.ExecuteReader();
         while (reader.Read())
@@ -217,8 +218,9 @@ public class DBService
             };
             list.Add(cartitem);
         }
-
+        
         Config.conn.Close();
+
         return list;
     }
     public static List<StoreClass> sqlReadCart(string query,int cartId)
@@ -242,5 +244,53 @@ public class DBService
         Config.conn.Close();
 
         return list;
+    }
+    public static void SqlTransaction(int cartId)
+    {
+        CartClass cart = new CartClass()
+        {
+            Id = cartId
+        };
+        //metodos que essa merda precisa:ScalarClass,ReadCart,nonsqlclass,ReadUser2
+        string queryGetBalanceStore = $"SELECT COALESCE(SUM((a.Price - (a.Price * a.Discount / 100)) * ci.Quantity),0) AS Total,a.StoreId as StoreId FROM cart_item ci INNER JOIN advertisements a ON a.Id = ci.AdvertisementId WHERE ci.CartId = @CartId group by StoreId;";
+        string querySetBalanceStore = "update stores set balance = @Balance where id = @OwnerId";
+        string queryClearCart = "delete from cart_item where CartId = @CartId";
+        string queryRead = $"select UserId as Id,PhoneNumber from users u join cart c on c.UserId = u.Id where c.Id = {cartId}";
+        string queryTotal = $"SELECT COALESCE(SUM((a.Price - (a.Price * a.Discount / 100)) * ci.Quantity),0) AS Total FROM cart_item ci INNER JOIN advertisements a ON a.Id = ci.AdvertisementId WHERE ci.CartId = @CartId;";
+
+        MySqlCommand command = new MySqlCommand(queryGetBalanceStore,Config.conn);
+
+        using MySqlTransaction transaction = Config.conn.BeginTransaction();
+        // List<StoreClass> list = DBService.sqlReadCart(queryGetBalanceStore,cartId);
+        MySqlDataReader reader = command.ExecuteReader();
+        List<StoreClass> list = new List<StoreClass>();
+        StoreClass store = new StoreClass(); 
+        while (reader.Read())
+        {
+            store.Balance = Convert.ToDecimal(reader["Total"]);
+            store.OwnerId = Convert.ToInt32(reader["StoreId"]);
+            list.Add(store);
+        }
+
+        foreach (StoreClass storeClass in list)
+        {
+            command.CommandText = queryGetBalanceStore;
+            command.Parameters.AddWithValue("@Name",storeClass.Name);
+            command.Parameters.AddWithValue("@OwnerId",storeClass.OwnerId);
+            command.Parameters.AddWithValue("@Balance",storeClass.Balance);
+            command.ExecuteNonQuery();
+            //DBService.NonSqlQueryClass(querySetBalanceStore,storeClass);
+        }
+        
+        command.CommandText = queryTotal;
+        command.Parameters.AddWithValue("@CartId",cart.Id);
+        object ScalarObj = command.ExecuteScalar();
+        int i = Convert.ToInt32(ScalarObj);
+        decimal Total = i;
+        //decimal Total = DBService.SqlScalarClass(queryTotal,cart);
+
+        
+
+
     }
 }

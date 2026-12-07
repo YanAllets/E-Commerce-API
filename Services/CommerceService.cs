@@ -139,20 +139,18 @@ public class CommerceService
         // ** TRANSACTION **
         string queryRead = $"select UserId as Id,PhoneNumber from users u join cart c on c.UserId = u.Id where c.Id = {cartId}";
         //bah sei la pra que eh isso,acho que e pra dar o telefone e o usuario certo pra registrar a order
-        //System.Console.WriteLine("!");
-        List<StoreClass> list = DBService.sqlReadCart(queryGetBalanceStore,cartId);
-        //System.Console.WriteLine("!");
+        // ** TRANSACTION **
+        //System.Console.WriteLine("!");    
 
+        List<StoreClass> list = DBService.sqlReadCart(queryGetBalanceStore,cartId);
         foreach (StoreClass store in list)
         {
             DBService.NonSqlQueryClass(querySetBalanceStore,store);
         }
-        //System.Console.WriteLine("!");
 
         decimal Total = DBService.SqlScalarClass(queryTotal,cart);
-        //System.Console.WriteLine("!");
+        
         UserClass user = DBService.SqlReadUser2(queryRead);
-        //System.Console.WriteLine("!");
 
         OrderClass Order = new OrderClass()
         {
@@ -163,12 +161,9 @@ public class CommerceService
             PhoneNumber = user.PhoneNumber,
             Date = DateTime.Now
         };
-        //System.Console.WriteLine("!");
         StoreService.StoreService.CreateOrder(Order);
-        // System.Console.WriteLine("!");
 
         DBService.NonSqlQueryClass(queryClearCart,cart);
-        // System.Console.WriteLine("!");
         return true;
     }
     public static void MakeReview(ReviewClass review,int UserId)
