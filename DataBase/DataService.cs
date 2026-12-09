@@ -245,52 +245,115 @@ public class DBService
 
         return list;
     }
-    public static void SqlTransaction(int cartId)
+    public static void SqlTransaction(int cartId,string paymentMethod,int installments)
     {
-        CartClass cart = new CartClass()
+        try
         {
-            Id = cartId
-        };
-        //metodos que essa merda precisa:ScalarClass,ReadCart,nonsqlclass,ReadUser2
-        string queryGetBalanceStore = $"SELECT COALESCE(SUM((a.Price - (a.Price * a.Discount / 100)) * ci.Quantity),0) AS Total,a.StoreId as StoreId FROM cart_item ci INNER JOIN advertisements a ON a.Id = ci.AdvertisementId WHERE ci.CartId = @CartId group by StoreId;";
-        string querySetBalanceStore = "update stores set balance = @Balance where id = @OwnerId";
-        string queryClearCart = "delete from cart_item where CartId = @CartId";
-        string queryRead = $"select UserId as Id,PhoneNumber from users u join cart c on c.UserId = u.Id where c.Id = {cartId}";
-        string queryTotal = $"SELECT COALESCE(SUM((a.Price - (a.Price * a.Discount / 100)) * ci.Quantity),0) AS Total FROM cart_item ci INNER JOIN advertisements a ON a.Id = ci.AdvertisementId WHERE ci.CartId = @CartId;";
+            Config.conn.Open();
+            CartClass cart = new CartClass()
+            {
+                Id = cartId
+            };
 
-        MySqlCommand command = new MySqlCommand(queryGetBalanceStore,Config.conn);
+            System.Console.WriteLine("!antes");
+            System.Console.WriteLine("!depois");
+            //metodos que essa merda precisa:ScalarClass,ReadCart,nonsqlclass,ReadUser2
 
-        using MySqlTransaction transaction = Config.conn.BeginTransaction();
-        // List<StoreClass> list = DBService.sqlReadCart(queryGetBalanceStore,cartId);
-        MySqlDataReader reader = command.ExecuteReader();
-        List<StoreClass> list = new List<StoreClass>();
-        StoreClass store = new StoreClass(); 
-        while (reader.Read())
-        {
-            store.Balance = Convert.ToDecimal(reader["Total"]);
-            store.OwnerId = Convert.ToInt32(reader["StoreId"]);
-            list.Add(store);
-        }
+            string queryGetBalanceStore = $"SELECT COALESCE(SUM((a.Price - (a.Price * a.Discount / 100)) * ci.Quantity),0) AS Total,a.StoreId as StoreId FROM cart_item ci INNER JOIN advertisements a ON a.Id = ci.AdvertisementId WHERE ci.CartId = @CartId group by StoreId;";
+            string querySetBalanceStore = "update stores set balance = Balance  + @Balance where id = @OwnerId";
+            string queryClearCart = "delete from cart_item where CartId = @CartId";
+            string queryRead = $"select UserId as Id,PhoneNumber from users u join cart c on c.UserId = u.Id where c.Id = {cartId}";
+            string queryTotal = $"SELECT COALESCE(SUM((a.Price - (a.Price * a.Discount / 100)) * ci.Quantity),0) AS Total FROM cart_item ci INNER JOIN advertisements a ON a.Id = ci.AdvertisementId WHERE ci.CartId = @CartId;";
+            string queryCreateOrder = "insert into orders (UserId, Type, Value, Installments, PhoneNumber, Date) values (@UserId, @Type, @Value, @Installments, @PhoneNumber, @Date);";
 
-        foreach (StoreClass storeClass in list)
-        {
-            command.CommandText = queryGetBalanceStore;
-            command.Parameters.AddWithValue("@Name",storeClass.Name);
-            command.Parameters.AddWithValue("@OwnerId",storeClass.OwnerId);
-            command.Parameters.AddWithValue("@Balance",storeClass.Balance);
+            MySqlCommand command = new MySqlCommand(queryGetBalanceStore,Config.conn);
+            command.Parameters.AddWithValue("@CartId",cartId);
+
+            
+            using MySqlTransaction transaction = Config.conn.BeginTransaction();
+            command.Transaction =  transaction;
+
+            // List<StoreClass> list = DBService.sqlReadCart(queryGetBalanceStore,cartId);
+
+            List<StoreClass> list = new List<StoreClass>();
+
+            MySqlDataReader reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                StoreClass store = new StoreClass()
+                {
+                    Balance = Convert.ToDecimal(reader["Total"]),
+                    OwnerId = Convert.ToInt32(reader["StoreId"])
+                };
+                list.Add(store);
+            }
+            reader.Close();
+
+            System.Console.WriteLine("!eita");
+
+            foreach (StoreClass storeClass in list)
+            {
+                command.CommandText = querySetBalanceStore;
+                command.Parameters.AddWithValue("@Name",storeClass.Name);
+                command.Parameters.AddWithValue("@OwnerId",storeClass.OwnerId);
+                command.Parameters.AddWithValue("@Balance",storeClass.Balance);
+                command.ExecuteNonQuery();
+                command.Parameters.Clear();
+                //DBService.NonSqlQueryClass(querySetBalanceStore,storeClass);
+            }
+            
+            command.CommandText = queryTotal;
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("@CartId",cart.Id);
+            object ScalarObj = command.ExecuteScalar();
+            decimal Total = Convert.ToDecimal(ScalarObj);
+            //decimal Total = DBService.SqlScalarClass(queryTotal,cart);
+
+            //UserClass user = DBService.SqlReadUser2(queryRead);
+
+            UserClass user = new UserClass();
+            command.CommandText = queryRead;
+            MySqlDataReader reader1 = command.ExecuteReader();
+            while (reader1.Read())
+            {
+                user.Id = Convert.ToInt32(reader1["Id"]);
+                user.PhoneNumber = Convert.ToString(reader1["PhoneNumber"]);
+            }
+            reader1.Close();
+
+            OrderClass Order = new OrderClass()
+            {
+                UserId = user.Id,
+                Type = paymentMethod,
+                Value = Total,
+                Installments = installments,
+                PhoneNumber = user.PhoneNumber,
+                Date = DateTime.Now
+            };
+
+            command.Parameters.Clear();
+            command.CommandText = queryCreateOrder;
+
+            command.Parameters.AddWithValue("@UserId",Order.UserId);
+            command.Parameters.AddWithValue("@Type",Order.Type);
+            command.Parameters.AddWithValue("@Value",Order.Value);
+            command.Parameters.AddWithValue("@Installments",Order.Installments);
+            command.Parameters.AddWithValue("@PhoneNumber",Order.PhoneNumber);
+            command.Parameters.AddWithValue("@Date",Order.Date);
+
             command.ExecuteNonQuery();
-            //DBService.NonSqlQueryClass(querySetBalanceStore,storeClass);
+            
+            command.CommandText = queryClearCart;
+            command.Parameters.Clear();
+            
+            command.Parameters.AddWithValue("@CartId",cart.Id);
+            command.ExecuteNonQuery();
+            transaction.Commit();
         }
-        
-        command.CommandText = queryTotal;
-        command.Parameters.AddWithValue("@CartId",cart.Id);
-        object ScalarObj = command.ExecuteScalar();
-        int i = Convert.ToInt32(ScalarObj);
-        decimal Total = i;
-        //decimal Total = DBService.SqlScalarClass(queryTotal,cart);
-
-        
-
-
+        finally
+        {
+            Config.conn.Close();
+        }
     }
 }

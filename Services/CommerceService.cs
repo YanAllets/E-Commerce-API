@@ -121,6 +121,9 @@ public class CommerceService
         {
             return false;
         }
+        DBService.SqlTransaction(cartId,paymentMethod,installments);
+        return true;
+        /*
         CartClass cart = new CartClass()
         {
             Id = cartId
@@ -165,6 +168,7 @@ public class CommerceService
 
         DBService.NonSqlQueryClass(queryClearCart,cart);
         return true;
+        //*/
     }
     public static void MakeReview(ReviewClass review,int UserId)
     {
