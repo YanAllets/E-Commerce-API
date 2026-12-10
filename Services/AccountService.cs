@@ -47,7 +47,7 @@ public class AccountService
     public bool SingUp(UserClass user)
     {
         user.Password = HashService.HashService.GenerateHash(user.Password);
-        string query = $"insert into users (Id, Email, Name, Password, Adress, PhoneNumber, BirthDate) Values (@Id, @Email, @Name, @Password, @Adress, @PhoneNumber, @BirthDate);";
+        string query = $"insert into users (Id, Email, Name, Password, Adress, PhoneNumber, BirthDate,Role) Values (@Id, @Email, @Name, @Password, @Adress, @PhoneNumber, @BirthDate,'Buyer');";
         DBService.NonSqlQueryClass(query,user);
 
         string queryDatabaseId = "select id from users where Email = @Email and Password = @Password;";

@@ -58,7 +58,14 @@ public class ECAPIController : ControllerBase
     [Authorize]
     public IActionResult CreateStore(StoreClass Store)
     {
-        CommerceService.CreateStore(Store);
+        string? id = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (!int.TryParse(id, out int UserId))
+        {
+            return Forbid();
+        }
+
+        StoreService.CreateStore(Store,UserId);
         return Ok("ok");
     }
     [HttpPost("CreateAd")]

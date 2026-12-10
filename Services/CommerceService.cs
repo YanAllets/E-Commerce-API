@@ -93,12 +93,6 @@ public class CommerceService
         string queryReadCart = $"SELECT * FROM ecommerce.cart_item where cartId = {cartId};";
         List<CartItemClass> cartItem = DBService.SqlReadCartItemList(queryReadCart);
         return (true,cartItem);
-    } 
-    public static bool CreateStore(StoreClass store)
-    {
-        string queryStore = "insert into stores (Name, OwnerId, Balance) Values (@Name, @OwnerId, @Balance);";
-        DBService.NonSqlQueryClass(queryStore,store);
-        return true;
     }
     public static bool ThisExist(int adId)
     {
