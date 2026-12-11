@@ -46,7 +46,7 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     public IActionResult CreateUser(UserClass User)
     {
-        _accountService.SingUp(User);
-        return Ok("deu bom");
+        var result = _accountService.SingUp(User);
+        return Ok(result.token);
     }
 }

@@ -44,7 +44,7 @@ public class AccountService
             return (false,null,null);
         }
     }
-    public bool SingUp(UserClass user)
+    public (bool success,string token) SingUp(UserClass user)
     {
         user.Password = HashService.HashService.GenerateHash(user.Password);
         string query = $"insert into users (Id, Email, Name, Password, Adress, PhoneNumber, BirthDate,Role) Values (@Id, @Email, @Name, @Password, @Adress, @PhoneNumber, @BirthDate,'Buyer');";
@@ -56,7 +56,9 @@ public class AccountService
         string queryCreateCart = $"insert into cart (UserId) values ({DBUserId})";
         DBService.NonSqlQuery(queryCreateCart);
 
-        return true;
+        string token = _jwtService.GenerateToken(DBUserId);
+
+        return (true,token);
     }
     public static bool ThisUserExist(int id)
     {

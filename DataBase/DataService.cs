@@ -1,4 +1,5 @@
 using System.Reflection.Metadata;
+using ECAPI.DataBase;
 using ECAPI.Models;
 using MySqlConnector;
 
@@ -9,15 +10,17 @@ public class DBService
 {
     public static void NonSqlQuery(string query)
     {
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
 
-        Config.conn.Open();
+        conn.Open();
         command.ExecuteNonQuery();
-        Config.conn.Close();
+        conn.Close();
     }
     public static void NonSqlQueryClass(string query, object obj)
     {
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
 
         if (obj is UserClass user)
         {
@@ -79,23 +82,25 @@ public class DBService
             command.Parameters.AddWithValue("@Date",review.Date);
         }
 
-        Config.conn.Open();
+        conn.Open();
         command.ExecuteNonQuery();
-        Config.conn.Close();
+        conn.Close();
     }
     public static int SqlScalar(string query)
     {
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
 
-        Config.conn.Open();
+        conn.Open();
         object ScalarObj = command.ExecuteScalar();
         int i = Convert.ToInt32(ScalarObj);
-        Config.conn.Close();
+        conn.Close();
         return i;
     }
     public static int SqlScalarClass(string query,object obj)
     {
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
         if(obj is UserClass User)
         {
             command.Parameters.AddWithValue("@id",User.Id);
@@ -119,17 +124,18 @@ public class DBService
             command.Parameters.AddWithValue("@CartId",cart.Id);
         }
 
-        Config.conn.Open();
+        conn.Open();
         object ScalarObj = command.ExecuteScalar();
         int i = Convert.ToInt32(ScalarObj);
-        Config.conn.Close();
+        conn.Close();
         return i;
     }
     public static UserClass SqlReadUser(string query)
     {
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
 
-        Config.conn.Open();
+        conn.Open();
         UserClass user = new UserClass();
         MySqlDataReader reader = command.ExecuteReader();
         // nao ta lendo a senha NAO ESQUECE
@@ -143,14 +149,15 @@ public class DBService
             user.BirthDate = Convert.ToDateTime(reader["BirthDate"]);
             user.Role = Convert.ToString(reader["Role"]);
         }
-        Config.conn.Close();
+        conn.Close();
         return user;
     }
     public static UserClass SqlReadUser2(string query)
     {
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
 
-        Config.conn.Open();
+        conn.Open();
         UserClass user = new UserClass();
         MySqlDataReader reader = command.ExecuteReader();
         while (reader.Read())
@@ -158,14 +165,15 @@ public class DBService
             user.Id = Convert.ToInt32(reader["Id"]);
             user.PhoneNumber = Convert.ToString(reader["PhoneNumber"]);
         }
-        Config.conn.Close();
+        conn.Close();
         return user;
     }
     public static AdvertisementClass SqlReadAd(string query)
     {
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
 
-        Config.conn.Open();
+        conn.Open();
 
         AdvertisementClass ad = new AdvertisementClass();
         MySqlDataReader reader = command.ExecuteReader();
@@ -180,14 +188,15 @@ public class DBService
             ad.Description = Convert.ToString(reader["Description"]);
         }
 
-        Config.conn.Close();
+        conn.Close();
         return ad;
     }
     public static CartItemClass SqlReadCartItem(string query)
     {
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
 
-        Config.conn.Open();
+        conn.Open();
         CartItemClass cartitem = new CartItemClass();
         MySqlDataReader reader = command.ExecuteReader();
         while (reader.Read())
@@ -197,14 +206,15 @@ public class DBService
             cartitem.AdvertisementId = Convert.ToInt32(reader["AdvertisementId"]);
             cartitem.Quantity = Convert.ToInt32(reader["Quantity"]);
         }
-        Config.conn.Close();
+        conn.Close();
         return cartitem;
     }
     public static List<CartItemClass> SqlReadCartItemList(string query)
     {
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
         
-        Config.conn.Open();
+        conn.Open();
         
         List<CartItemClass> list = new List<CartItemClass>();
         MySqlDataReader reader = command.ExecuteReader();
@@ -220,37 +230,41 @@ public class DBService
             list.Add(cartitem);
         }
         
-        Config.conn.Close();
+        conn.Close();
 
         return list;
     }
     public static List<StoreClass> sqlReadCart(string query,int cartId)
     {
+        using MySqlConnection conn = Config.NewConnection();
 
-        MySqlCommand command = new MySqlCommand(query,Config.conn);
+        MySqlCommand command = new MySqlCommand(query,conn);
         command.Parameters.AddWithValue("@CartId",cartId);
 
-        Config.conn.Open();
+        conn.Open();
 
         MySqlDataReader reader = command.ExecuteReader();
         List<StoreClass> list = new List<StoreClass>();
-        StoreClass store = new StoreClass(); 
         while (reader.Read())
         {
-            store.Balance = Convert.ToDecimal(reader["Total"]);
-            store.OwnerId = Convert.ToInt32(reader["StoreId"]);
+            StoreClass store = new StoreClass()
+            {
+                Balance = Convert.ToDecimal(reader["Total"]),
+                OwnerId = Convert.ToInt32(reader["StoreId"])
+            };
             list.Add(store);
         }
 
-        Config.conn.Close();
+        conn.Close();
 
         return list;
     }
     public static void SqlTransaction(int cartId,string paymentMethod,int installments)
     {
+        using MySqlConnection conn = Config.NewConnection();
         try
         {
-            Config.conn.Open();
+            conn.Open();
             CartClass cart = new CartClass()
             {
                 Id = cartId
@@ -267,11 +281,11 @@ public class DBService
             string queryTotal = $"SELECT COALESCE(SUM((a.Price - (a.Price * a.Discount / 100)) * ci.Quantity),0) AS Total FROM cart_item ci INNER JOIN advertisements a ON a.Id = ci.AdvertisementId WHERE ci.CartId = @CartId;";
             string queryCreateOrder = "insert into orders (UserId, Type, Value, Installments, PhoneNumber, Date) values (@UserId, @Type, @Value, @Installments, @PhoneNumber, @Date);";
 
-            MySqlCommand command = new MySqlCommand(queryGetBalanceStore,Config.conn);
+            MySqlCommand command = new MySqlCommand(queryGetBalanceStore,conn);
             command.Parameters.AddWithValue("@CartId",cartId);
 
             
-            using MySqlTransaction transaction = Config.conn.BeginTransaction();
+            using MySqlTransaction transaction = conn.BeginTransaction();
             command.Transaction =  transaction;
 
             // List<StoreClass> list = DBService.sqlReadCart(queryGetBalanceStore,cartId);
@@ -354,7 +368,7 @@ public class DBService
         }
         finally
         {
-            Config.conn.Close();
+            conn.Close();
         }
     }
 }
