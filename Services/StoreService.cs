@@ -22,22 +22,31 @@ public class StoreService
 
         return true;
     }
-    public static (bool success,string message) CreateAd(AdvertisementClass ad)
+    public static (bool success,string message) CreateAd(AdvertisementClass ad,int UserId)
     {
-        string errorMessage = "Product not found. Register the product before creating the listing.";
+        string errorNoProduct = "Product not found. Register the product before creating the listing.";
+        string errorNotOwned = "You are not the owner of the store.";
+
         string queryProductExist = "select count(id) from products where id = @ProductId";
         string queryAddAd = "insert into advertisements (ProductId, StoreId, Price, Discount, StockQuantity, Description) Values (@ProductId, @StoreId, @Price, @Discount, @StockQuantity, @Description);";
+        string queryFindStoreOwner = $"select OwnerId from stores where id = {UserId}";
 
-        DataBase.DBService.NonSqlQueryClass(queryAddAd,ad);
-        int i = DataBase.DBService.SqlScalarClass(queryProductExist,ad);
+        int i = DBService.SqlScalarClass(queryProductExist,ad);
+        int OwnerId = DBService.SqlScalar(queryFindStoreOwner);
+
+        if (OwnerId != UserId)
+        {
+            return (false,errorNotOwned);
+        }        
 
         if(i == 1)
         {
+            DBService.NonSqlQueryClass(queryAddAd,ad);  
             return (true,null);
         }
         else
         {
-            return (false,errorMessage);
+            return (false,errorNoProduct);
         }
     }
     public static void CreateOrder(OrderClass expense)

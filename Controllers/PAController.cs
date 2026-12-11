@@ -19,7 +19,7 @@ public class PAController : ControllerBase
     // classes subsequentes)
     // PA significa Products and Advertisements eu tinha colocado P&A mas nao deu certo, & é um operador
     [HttpPost("CreateProduct")]
-    [Authorize]
+    [Authorize(Roles = "StoreOwner")]
     public IActionResult CreateProduct(ProductClass Product)
     {
         StoreService.CreateProduct(Product);
@@ -27,9 +27,13 @@ public class PAController : ControllerBase
     }
     [HttpPost("CreateAd")]
     [Authorize]
+    [Authorize(Roles = "StoreOwner")]
     public IActionResult CreateAd(AdvertisementClass Ad)
     {
-        var result = StoreService.CreateAd(Ad);
+        string? id = User.FindFirst(ClaimTypes.NameIdentifier).Value;
+        int UserId = Convert.ToInt32(id);
+
+        var result = StoreService.CreateAd(Ad,UserId);
         if(result.success)
         {
             return Ok("ok");

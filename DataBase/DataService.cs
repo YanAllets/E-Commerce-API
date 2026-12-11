@@ -141,6 +141,7 @@ public class DBService
             user.Adress = Convert.ToString(reader["Adress"]);
             user.PhoneNumber = Convert.ToString(reader["PhoneNumber"]);
             user.BirthDate = Convert.ToDateTime(reader["BirthDate"]);
+            user.Role = Convert.ToString(reader["Role"]);
         }
         Config.conn.Close();
         return user;

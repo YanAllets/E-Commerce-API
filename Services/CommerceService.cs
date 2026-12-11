@@ -117,52 +117,6 @@ public class CommerceService
         }
         DBService.SqlTransaction(cartId,paymentMethod,installments);
         return true;
-        /*
-        CartClass cart = new CartClass()
-        {
-            Id = cartId
-        };
-        string queryTotal = $"SELECT COALESCE(SUM((a.Price - (a.Price * a.Discount / 100)) * ci.Quantity),0) AS Total FROM cart_item ci INNER JOIN advertisements a ON a.Id = ci.AdvertisementId WHERE ci.CartId = @CartId;";
-        // faz o total do cart
-        // ** OCORRE SEPARADAMENTE **
-        string queryGetBalanceStore = $"SELECT COALESCE(SUM((a.Price - (a.Price * a.Discount / 100)) * ci.Quantity),0) AS Total,a.StoreId as StoreId FROM cart_item ci INNER JOIN advertisements a ON a.Id = ci.AdvertisementId WHERE ci.CartId = @CartId group by StoreId;";
-        //pega os valores que devem ir pra cada loja respectivamente de acordo com o carrinho
-        // ** TRANSACTION **
-        string querySetBalanceStore = "update stores set balance = @Balance where id = @OwnerId";
-        //aplica os devidos valores
-        // ** TRANSACTION **
-        string queryClearCart = "delete from cart_item where CartId = @CartId";
-        //limpa o cart
-        // ** TRANSACTION **
-        string queryRead = $"select UserId as Id,PhoneNumber from users u join cart c on c.UserId = u.Id where c.Id = {cartId}";
-        //bah sei la pra que eh isso,acho que e pra dar o telefone e o usuario certo pra registrar a order
-        // ** TRANSACTION **
-        //System.Console.WriteLine("!");    
-
-        List<StoreClass> list = DBService.sqlReadCart(queryGetBalanceStore,cartId);
-        foreach (StoreClass store in list)
-        {
-            DBService.NonSqlQueryClass(querySetBalanceStore,store);
-        }
-
-        decimal Total = DBService.SqlScalarClass(queryTotal,cart);
-        
-        UserClass user = DBService.SqlReadUser2(queryRead);
-
-        OrderClass Order = new OrderClass()
-        {
-            UserId = user.Id,
-            Type = paymentMethod,
-            Value = Total,
-            Installments = installments,
-            PhoneNumber = user.PhoneNumber,
-            Date = DateTime.Now
-        };
-        StoreService.StoreService.CreateOrder(Order);
-
-        DBService.NonSqlQueryClass(queryClearCart,cart);
-        return true;
-        //*/
     }
     public static void MakeReview(ReviewClass review,int UserId)
     {

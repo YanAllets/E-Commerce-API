@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using ECAPI.DataBase;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ECAPI.AuthenticationService;
@@ -16,8 +17,9 @@ public class JwtService
         // a ideia aqui e gerar e assinar o token
         var claims = new[]
         {
-            new Claim(ClaimTypes.NameIdentifier, userId.ToString())
-            //classe com instancia claim ja identificando o nome
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+            new Claim(ClaimTypes.Role, DBService.SqlReadUser($"select * from users where id = {userId}").Role)
+            //classe com instancia claim ja identificando o nome e role
         };
 
         var credentials = new SigningCredentials(_symmetricKey,SecurityAlgorithms.HmacSha256);
