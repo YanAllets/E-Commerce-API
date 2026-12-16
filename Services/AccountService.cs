@@ -73,10 +73,10 @@ public class AccountService
             return false;
         }
     }
-    public UserClass ViewAccount(int id)
+    public AccountResponseClass ViewAccount(int id)
     {
         string query = $"SELECT Id, Email, Name, Adress, PhoneNumber, BirthDate, Balance, Role FROM ecommerce.users where id = {id}";
-        UserClass user = DBService.SqlReadUser(query);
+        AccountResponseClass user = DBService.SqlReadAccountResponse(query);
         return user;
     }
     public string EditProfile(int userId,UserClass EditedUser)

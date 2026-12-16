@@ -41,6 +41,7 @@ public class DBService
             command.Parameters.AddWithValue("@Model",product.Model);
             command.Parameters.AddWithValue("@Barcode",product.Barcode);
             command.Parameters.AddWithValue("@Description",product.Description);
+            command.Parameters.AddWithValue("@Category",product.Category);
         }else if (obj is StoreClass store)
         {
             command.Parameters.AddWithValue("@Name",store.Name);
@@ -55,6 +56,7 @@ public class DBService
             command.Parameters.AddWithValue("@Discount",Ad.Discount);
             command.Parameters.AddWithValue("@StockQuantity",Ad.StockQuantity);
             command.Parameters.AddWithValue("@Description",Ad.Description);
+            command.Parameters.AddWithValue("@Category",Ad.Category);
         }else if (obj is CartItemClass cartItem)
         {
             command.Parameters.AddWithValue("@Id",cartItem.Id);
@@ -90,7 +92,7 @@ public class DBService
     {
         using MySqlConnection conn = Config.NewConnection();
         MySqlCommand command = new MySqlCommand(query,conn);
-
+        
         conn.Open();
         object ScalarObj = command.ExecuteScalar();
         int i = Convert.ToInt32(ScalarObj);
@@ -148,6 +150,28 @@ public class DBService
             user.PhoneNumber = Convert.ToString(reader["PhoneNumber"]);
             user.BirthDate = Convert.ToDateTime(reader["BirthDate"]);
             user.Role = Convert.ToString(reader["Role"]);
+        }
+        conn.Close();
+        return user;
+    }
+    public static AccountResponseClass SqlReadAccountResponse(string query)
+    {
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
+
+        conn.Open();
+        AccountResponseClass user = new AccountResponseClass();
+        MySqlDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            user.Id = Convert.ToInt32(reader["Id"]);
+            user.Email = Convert.ToString(reader["Email"]);
+            user.Name = Convert.ToString(reader["Name"]);
+            user.Adress = Convert.ToString(reader["Adress"]);
+            user.PhoneNumber = Convert.ToString(reader["PhoneNumber"]);
+            user.BirthDate = Convert.ToDateTime(reader["BirthDate"]);
+            user.Role = Convert.ToString(reader["Role"]);
+            user.Balance = Convert.ToDecimal(reader["Balance"]);
         }
         conn.Close();
         return user;
@@ -258,6 +282,17 @@ public class DBService
         conn.Close();
 
         return list;
+    }
+    public static string sqlScalarString(string query)
+    {
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
+        
+        conn.Open();
+        object ScalarObj = command.ExecuteScalar();
+        string i = Convert.ToString(ScalarObj);
+        conn.Close();
+        return i;
     }
     public static void SqlTransaction(int cartId,string paymentMethod,int installments)
     {
@@ -370,5 +405,55 @@ public class DBService
         {
             conn.Close();
         }
+    }
+    public static List<AdvertisementClass> SqlGetAllAds(string query,List<string> Catlist)
+    {
+        using MySqlConnection conn = Config.NewConnection();
+
+        MySqlCommand command = new MySqlCommand(query,conn);
+        List<AdvertisementClass> list = new List<AdvertisementClass>();
+
+        conn.Open();
+
+        MySqlDataReader reader = command.ExecuteReader();
+
+        foreach(string category in Catlist)
+        {    
+            while (reader.Read())
+            {
+                AdvertisementClass ad = new AdvertisementClass();
+                command.Parameters.AddWithValue("@Category",category);
+
+                ad.Id = Convert.ToInt32(reader["Id"]);
+                ad.ProductId = Convert.ToInt32(reader["ProductId"]);
+                ad.StoreId = Convert.ToInt32(reader["StoreId"]);
+                ad.Price = Convert.ToDecimal(reader["Price"]);
+                ad.Discount = Convert.ToDecimal(reader["Discount"]);
+                ad.StockQuantity = Convert.ToInt32(reader["StockQuantity"]);
+                ad.Description = Convert.ToString(reader["Description"]);
+                
+
+                list.Add(ad);
+                command.Parameters.Clear();
+            }
+        }
+        conn.Close();
+        return list;
+    }
+    public static List<string> SqlGetAllCategories(string query)
+    {
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
+        conn.Open();
+        MySqlDataReader reader = command.ExecuteReader();
+
+        List<string> list = new List<string>();
+        while (reader.Read())
+        {
+            string Category = Convert.ToString(reader["Category"]);
+            list.Add(Category);
+        }
+        conn.Close();
+        return list;
     }
 }

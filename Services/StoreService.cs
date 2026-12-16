@@ -17,7 +17,7 @@ public class StoreService
     }
     public static bool CreateProduct(ProductClass product)
     {
-        string queryAddProduct = "insert into products (Name, Brand, Model, Barcode, Description) values (@Name,@Brand,@Model,@Barcode,@Description)";
+        string queryAddProduct = "insert into products (Name, Brand, Model, Barcode, Description,Category) values (@Name,@Brand,@Model,@Barcode,@Description,@Category)";
         DataBase.DBService.NonSqlQueryClass(queryAddProduct,product);
 
         return true;
@@ -30,9 +30,10 @@ public class StoreService
         string queryProductExist = "select count(id) from products where id = @ProductId";
         string queryAddAd = "insert into advertisements (ProductId, StoreId, Price, Discount, StockQuantity, Description) Values (@ProductId, @StoreId, @Price, @Discount, @StockQuantity, @Description);";
         string queryFindStoreOwner = $"select OwnerId from stores where id = {UserId}";
-
+        string queryReadProduct = $"select Category from products where id = {ad.ProductId}";
         int i = DBService.SqlScalarClass(queryProductExist,ad);
         int OwnerId = DBService.SqlScalar(queryFindStoreOwner);
+
 
         if (OwnerId != UserId)
         {
@@ -41,7 +42,12 @@ public class StoreService
 
         if(i == 1)
         {
+
             DBService.NonSqlQueryClass(queryAddAd,ad);  
+            string category = DBService.sqlScalarString(queryReadProduct);
+            string queryUpdateCategory = $"update advertisements set Category = {category} where ";
+            DBService.NonSqlQuery(queryUpdateCategory);
+
             return (true,null);
         }
         else

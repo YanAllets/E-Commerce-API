@@ -124,4 +124,23 @@ public class CommerceService
         string queryInsert = "insert into reviews (UserId, AdvertisementId, Rating, Comment, Date) values (@UserId, @AdvertisementId, @Rating, @Comment, @Date)";
         DBService.NonSqlQueryClass(queryInsert,review);
     }
+    public static List<AdvertisementClass> ShowCatalog()
+    {
+        /*
+        categorias:
+        Electronics and Computing
+        House and Kitchen
+        Fashion and Accessories
+        Beauty and Personal Care
+        Sports and Leisure
+        */
+        List<string> categories = new List<string>();
+        string queryGetCategories = "select Category from advertisements group by Category;";
+        string query = "select * from advertisements where category = @Category order by rand() limit 5";
+        
+        categories = DBService.SqlGetAllCategories(queryGetCategories);
+        return DBService.SqlGetAllAds(query,categories);
+
+
+    }
 }

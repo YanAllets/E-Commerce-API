@@ -42,5 +42,11 @@ public class PAController : ControllerBase
         {
             return NotFound(result.message);
         }
+    }
+    [HttpPost("ShowCatalog")]
+    [Authorize]
+    public IActionResult ShowCatalog()
+    {
+        return Ok(CommerceService.ShowCatalog());
     }    
 }
