@@ -6,6 +6,7 @@ using ECAPI.AccountService;
 using ECAPI.HashService;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using ECAPI.AuthenticationService;
 namespace E_CommerceApi.Controllers;
 
 
@@ -15,8 +16,11 @@ namespace E_CommerceApi.Controllers;
 public class StoresController : ControllerBase
 {
     private readonly AccountService _accountService;
+    private readonly StoreService _StoreService;
+
     //ta chamando por instacia pq o safado nao vem se for cru na classe (readonly la de baixo das 
     // classes subsequentes)
+    
     [HttpPost("CreateStore")]
     [Authorize]
     public IActionResult CreateStore(StoreClass Store)
@@ -28,7 +32,6 @@ public class StoresController : ControllerBase
             return Forbid();
         }
 
-        StoreService.CreateStore(Store,UserId);
-        return Ok("ok");
+        return Ok(_StoreService.CreateStore(Store,UserId));
     }
 }

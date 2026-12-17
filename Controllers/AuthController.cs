@@ -49,4 +49,10 @@ public class AuthController : ControllerBase
         var result = _accountService.SingUp(User);
         return Ok(result.token);
     }
+    [HttpPost("teste")]
+    [AllowAnonymous]
+    public IActionResult ShowCatalog()
+    {
+        return Ok(CommerceService.ShowCatalog());
+    }
 }

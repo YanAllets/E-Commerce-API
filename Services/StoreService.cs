@@ -1,11 +1,19 @@
 using ECAPI.Models;
 using ECAPI.DataBase;
+using ECAPI.AuthenticationService;
+using System.Security.Claims;
 
 namespace ECAPI.StoreService;
 
 public class StoreService
 {
-    public static bool CreateStore(StoreClass store,int UserId)
+    public readonly JwtService _jwtService;
+
+    public StoreService(JwtService jwtService)
+    {
+        _jwtService = jwtService;
+    }
+    public (bool success,object token) CreateStore(StoreClass store,int UserId)
     {
         string queryStore = $"insert into stores (Name, OwnerId, Balance) Values (@Name, {UserId},0);";
         string queryUpdateUser = $"update users set Role = 'StoreOwner' where id = {UserId}";
@@ -13,7 +21,10 @@ public class StoreService
         DBService.NonSqlQueryClass(queryStore,store);
         DBService.NonSqlQuery(queryUpdateUser);
 
-        return true;
+        var claim = new Claim(ClaimTypes.Role,"StoreOwner");
+        object token = _jwtService.GenerateToken(UserId,claim);
+
+        return (true,token);
     }
     public static bool CreateProduct(ProductClass product)
     {
@@ -28,8 +39,7 @@ public class StoreService
         string errorNotOwned = "You are not the owner of the store.";
 
         string queryProductExist = "select count(id) from products where id = @ProductId";
-        string queryAddAd = "insert into advertisements (ProductId, StoreId, Price, Discount, StockQuantity, Description) Values (@ProductId, @StoreId, @Price, @Discount, @StockQuantity, @Description);";
-        string queryFindStoreOwner = $"select OwnerId from stores where id = {UserId}";
+        string queryFindStoreOwner = $"select OwnerId from stores where id = {ad.StoreId}";
         string queryReadProduct = $"select Category from products where id = {ad.ProductId}";
         int i = DBService.SqlScalarClass(queryProductExist,ad);
         int OwnerId = DBService.SqlScalar(queryFindStoreOwner);
@@ -37,16 +47,19 @@ public class StoreService
 
         if (OwnerId != UserId)
         {
+            System.Console.WriteLine($"{UserId},{OwnerId}");
             return (false,errorNotOwned);
         }        
 
         if(i == 1)
         {
-
-            DBService.NonSqlQueryClass(queryAddAd,ad);  
             string category = DBService.sqlScalarString(queryReadProduct);
-            string queryUpdateCategory = $"update advertisements set Category = {category} where ";
-            DBService.NonSqlQuery(queryUpdateCategory);
+            System.Console.WriteLine(category);
+            ad.Category = category;
+        
+            string queryAddAd = "insert into advertisements (ProductId, StoreId, Price, Discount, StockQuantity, Description,Category) Values (@ProductId, @StoreId, @Price, @Discount, @StockQuantity, @Description, @Category);";
+            DBService.NonSqlQueryClass(queryAddAd,ad);  
+            
 
             return (true,null);
         }

@@ -3,6 +3,7 @@ using ECAPI.CommerceService;
 using ECAPI.DataBase;
 using ECAPI.AuthenticationService;
 using ECAPI.HashService;
+using System.Security.Claims;
 
 namespace ECAPI.AccountService;
 
@@ -31,8 +32,18 @@ public class AccountService
             if (success == 2)
             {                
                 int DataBaseId = DBService.SqlScalarClass(queryDatabaseId,user);
-                string token = _jwtService.GenerateToken(DataBaseId);
-                return (true,user,token);
+                string queryHasStore = $"select if(role = 'StoreOwner',1,0) from users where id = {DataBaseId}";
+
+                if (DBService.SqlScalar(queryHasStore) == 1)
+                {
+                    string token = _jwtService.GenerateToken(DataBaseId,new Claim(ClaimTypes.Role,"StoreOwner"));
+                    return (true,user,token);
+                }
+                else
+                {
+                    string token = _jwtService.GenerateToken(DataBaseId,null);
+                    return (true,user,token);
+                }
             }
             else
             {
@@ -56,7 +67,7 @@ public class AccountService
         string queryCreateCart = $"insert into cart (UserId) values ({DBUserId})";
         DBService.NonSqlQuery(queryCreateCart);
 
-        string token = _jwtService.GenerateToken(DBUserId);
+        string token = _jwtService.GenerateToken(DBUserId,null);
 
         return (true,token);
     }

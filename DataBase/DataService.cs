@@ -415,26 +415,27 @@ public class DBService
 
         conn.Open();
 
-        MySqlDataReader reader = command.ExecuteReader();
 
         foreach(string category in Catlist)
         {    
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("@Category",category);
+            using MySqlDataReader reader = command.ExecuteReader();
             while (reader.Read())
             {
-                AdvertisementClass ad = new AdvertisementClass();
-                command.Parameters.AddWithValue("@Category",category);
-
-                ad.Id = Convert.ToInt32(reader["Id"]);
-                ad.ProductId = Convert.ToInt32(reader["ProductId"]);
-                ad.StoreId = Convert.ToInt32(reader["StoreId"]);
-                ad.Price = Convert.ToDecimal(reader["Price"]);
-                ad.Discount = Convert.ToDecimal(reader["Discount"]);
-                ad.StockQuantity = Convert.ToInt32(reader["StockQuantity"]);
-                ad.Description = Convert.ToString(reader["Description"]);
-                
+                AdvertisementClass ad = new AdvertisementClass()
+                {
+                    Id = Convert.ToInt32(reader["Id"]),
+                    ProductId = Convert.ToInt32(reader["ProductId"]),
+                    StoreId = Convert.ToInt32(reader["StoreId"]),
+                    Price = Convert.ToDecimal(reader["Price"]),
+                    Discount = Convert.ToDecimal(reader["Discount"]),
+                    StockQuantity = Convert.ToInt32(reader["StockQuantity"]),
+                    Description = Convert.ToString(reader["Description"]),
+                    Category = Convert.ToString(reader["Category"])
+                };
 
                 list.Add(ad);
-                command.Parameters.Clear();
             }
         }
         conn.Close();

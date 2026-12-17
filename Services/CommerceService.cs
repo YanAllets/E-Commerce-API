@@ -135,6 +135,10 @@ public class CommerceService
         Sports and Leisure
         */
         List<string> categories = new List<string>();
+        foreach(string coisa in categories)
+        {
+            System.Console.WriteLine(coisa);
+        }
         string queryGetCategories = "select Category from advertisements group by Category;";
         string query = "select * from advertisements where category = @Category order by rand() limit 5";
         

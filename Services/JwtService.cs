@@ -12,13 +12,14 @@ public class JwtService
     {
         _symmetricKey = symmetricKey;
     }
-    public string GenerateToken(int userId)
+    public string GenerateToken(int userId,Claim? claim)
     {
         // a ideia aqui e gerar e assinar o token
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-            new Claim(ClaimTypes.Role, DBService.SqlReadUser($"select * from users where id = {userId}").Role)
+            new Claim(ClaimTypes.Role, DBService.SqlReadUser($"select * from users where id = {userId}").Role),
+            claim
             //classe com instancia claim ja identificando o nome e role
         };
 
