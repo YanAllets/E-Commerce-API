@@ -1,4 +1,5 @@
 using System.Reflection.Metadata;
+using System.Runtime.InteropServices.Marshalling;
 using ECAPI.DataBase;
 using ECAPI.Models;
 using MySqlConnector;
@@ -344,7 +345,8 @@ public class DBService
 
             foreach (CartItemClass cartItem in ListCartItem)
             {
-                string queryReadAd = $"SELECT * FROM ecommerce.advertisements where id = {cartItem.AdvertisementId}";
+                command.Parameters.AddWithValue("Id",cartItem.AdvertisementId);
+                string queryReadAd = $"SELECT * FROM ecommerce.advertisements where id = @Id";
                 command.CommandText = queryReadAd;
                 MySqlDataReader ReaderAd = command.ExecuteReader();
                 
@@ -381,7 +383,10 @@ public class DBService
 
             foreach(CartItemClass cartitem in ListCartItem)
             {
-                string queryRemoveStock = $"update advertisements set StockQuantity = StockQuantity - {cartitem.Quantity} where id = {cartitem.AdvertisementId}";
+                command.Parameters.AddWithValue("@Quantity",cartitem.Quantity);
+                command.Parameters.AddWithValue("@AdvertisementId",cartitem.AdvertisementId);
+
+                string queryRemoveStock = $"update advertisements set StockQuantity = StockQuantity - @Quantity where id = @AdvertisementId";
                 command.CommandText = queryRemoveStock;
 
                 command.CommandText = queryRemoveStock;
