@@ -115,8 +115,13 @@ public class CommerceService
         {
             return false;
         }
-        DBService.SqlTransaction(cartId,paymentMethod,installments);
-        return true;
+
+        bool result = DBService.SqlTransaction(cartId,paymentMethod,installments);
+        if (result)
+        {
+            return true;
+        }
+        return false;
     }
     public static void MakeReview(ReviewClass review,int UserId)
     {

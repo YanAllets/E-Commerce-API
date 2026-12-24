@@ -349,7 +349,6 @@ public class DBService
                 string queryReadAd = $"SELECT * FROM ecommerce.advertisements where id = @Id";
                 command.CommandText = queryReadAd;
                 MySqlDataReader ReaderAd = command.ExecuteReader();
-                
                 while (ReaderAd.Read())
                 {
                     AdvertisementClass ad = new AdvertisementClass()
@@ -364,8 +363,8 @@ public class DBService
                         Category = Convert.ToString(ReaderAd["Category"]),
                     };
                     ListAd.Add(ad);
-                    ReaderAd.Close();
                 }
+                ReaderAd.Close();
             }
 
 
