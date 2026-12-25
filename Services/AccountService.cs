@@ -94,9 +94,11 @@ public class AccountService
     {
         if (ThisUserExist(userId))
         {
-        string queryUpdate = $"update users set Email = @Email, Name = @Name, Password = @Password, Adress = @Adress, PhoneNumber = @PhoneNumber, BirthDate = @BirthDate where id = {userId}";
-        DBService.NonSqlQueryClass(queryUpdate,EditedUser);
-        return "Success";
+            EditedUser.Password = HashService.HashService.GenerateHash(EditedUser.Password);
+            
+            string queryUpdate = $"update users set Email = @Email, Name = @Name, Password = @Password, Adress = @Adress, PhoneNumber = @PhoneNumber, BirthDate = @BirthDate where id = {userId}";
+            DBService.NonSqlQueryClass(queryUpdate,EditedUser);
+            return "Success";
         }
         else
         {

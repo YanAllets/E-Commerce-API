@@ -295,6 +295,61 @@ public class DBService
         conn.Close();
         return i;
     }
+    public static List<OrderClass> sqlReadOrdersList(string query)
+    {
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
+
+        MySqlDataReader reader = command.ExecuteReader();
+
+        List<OrderClass> List = new List<OrderClass>();
+
+        while (reader.Read())
+        {
+            OrderClass order = new OrderClass()
+            {
+                Id = Convert.ToInt32(reader["Id"]),
+                UserId = Convert.ToInt32(reader["UserId"]),
+                Type = Convert.ToString(reader["Type"]),
+                Value = Convert.ToDecimal(reader["Value"]),
+                Installments = Convert.ToInt32(reader["Installments"]),
+                PhoneNumber = Convert.ToString(reader["PhoneNumber"]),
+                Date = Convert.ToDateTime(reader["Date"])
+            };
+            List.Add(order);
+        }
+
+        return List;
+
+    }
+    public static List<OrderItemsClass> sqlReadOrderItemsList(string query,OrderItemsClass IdObj)
+    {
+        using MySqlConnection conn = Config.NewConnection();
+        MySqlCommand command = new MySqlCommand(query,conn);
+
+        MySqlDataReader reader = command.ExecuteReader();
+
+        List<OrderItemsClass> List = new List<OrderItemsClass>();
+
+        command.Parameters.AddWithValue("@Id",IdObj.Id);
+        
+        while (reader.Read())
+        {
+            OrderItemsClass order = new OrderItemsClass()
+            {
+                Id = Convert.ToInt32(reader["Id"]),
+                OrderId = Convert.ToInt32(reader["OrderId"]),
+                ProductId = Convert.ToInt32(reader["ProductId"]),
+                AdvertisementId = Convert.ToInt32(reader["AdvertisementId"]),
+                Quantity = Convert.ToInt32(reader["Quantity"]),
+                UnitPrice = Convert.ToDecimal(reader["UnitPrice"])
+            };
+            List.Add(order);
+        }
+
+        return List;
+
+    }
     public static bool SqlTransaction(int cartId,string paymentMethod,int installments)
     {
         using MySqlConnection conn = Config.NewConnection();
@@ -338,7 +393,14 @@ public class DBService
                 };
                 ListCartItem.Add(cartitem);
             }
+
             reader.Close();
+
+            if (ListCartItem.Count == 0)
+            {
+                return false;
+            }
+            
 
 
             List<AdvertisementClass> ListAd = new List<AdvertisementClass>();
@@ -348,7 +410,7 @@ public class DBService
                 command.Parameters.AddWithValue("Id",cartItem.AdvertisementId);
                 string queryReadAd = $"SELECT * FROM ecommerce.advertisements where id = @Id";
                 command.CommandText = queryReadAd;
-                MySqlDataReader ReaderAd = command.ExecuteReader();
+                using MySqlDataReader ReaderAd = command.ExecuteReader();
                 while (ReaderAd.Read())
                 {
                     AdvertisementClass ad = new AdvertisementClass()
@@ -364,6 +426,7 @@ public class DBService
                     };
                     ListAd.Add(ad);
                 }
+                command.Parameters.Clear();
                 ReaderAd.Close();
             }
 
@@ -372,24 +435,33 @@ public class DBService
             {
                 foreach (CartItemClass cartItem in ListCartItem)
                 {
-                    if (ad.StockQuantity < cartItem.Quantity)
+                    if (ad.Id == cartItem.AdvertisementId)
                     {
-                        return false;
+                        if (ad.StockQuantity < cartItem.Quantity)
+                        {
+                            return false;
+                        }
                     }
                 }
             };
             
-
+            
             foreach(CartItemClass cartitem in ListCartItem)
             {
                 command.Parameters.AddWithValue("@Quantity",cartitem.Quantity);
                 command.Parameters.AddWithValue("@AdvertisementId",cartitem.AdvertisementId);
 
-                string queryRemoveStock = $"update advertisements set StockQuantity = StockQuantity - @Quantity where id = @AdvertisementId";
+                string queryRemoveStock = $"update advertisements set StockQuantity = StockQuantity - @Quantity where id = @AdvertisementId and StockQuantity >= @Quantity";
                 command.CommandText = queryRemoveStock;
 
-                command.CommandText = queryRemoveStock;
-                command.ExecuteNonQuery();
+                int rowsChanged = command.ExecuteNonQuery();
+
+                if (rowsChanged == 0)
+                {
+                    return false;
+                }
+
+                command.Parameters.Clear();
             }
 
             command.CommandText = queryGetBalanceStore;

@@ -4,6 +4,7 @@ namespace ECAPI.Models;
 
 public class OrderClass
 {
+    public int Id { get; set;}
     public int UserId { get; set; }
     public string Type { get; set; }
     public decimal Value { get; set; }
